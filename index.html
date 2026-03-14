@@ -1461,75 +1461,270 @@ class HomeScreen extends StatelessWidget {
 
 <!-- ══════ TAB 8: CONVERSION STUDIO ══════ -->
 <div id="studio" class="tab-content">
-  <h2 class="section-title">Conversion Studio &amp; Dashboard Analytics</h2>
-  <p class="section-lead">How Conversion Studio configuration translates into the SKAN Overview dashboard and campaign performance metrics.</p>
+  <h2 class="section-title">Conversion Studio Configuration</h2>
+  <p class="section-lead">How to configure AppsFlyer's Conversion Studio in <strong>Custom Encode Mode</strong> for a telco client — mapping 6 discrete purchase-funnel events to the 6-bit SKAN schema.</p>
 
-  <div class="card bg-off reveal">
-    <h3 class="subsection-title">Understanding the 64 Conversion Value Bundles</h3>
-    <p style="font-size:14px;margin-bottom:16px;">AppsFlyer's Conversion Studio allows up to <strong>63 prioritised measurement bundles</strong> (values 0–63) to capture the full range of user behaviours within SKAN's 6-bit constraint.</p>
-    <div class="grid-3">
-      <div style="background:var(--white);border-radius:var(--radius);padding:14px;border:1px solid var(--grey-200);">
-        <strong style="font-size:13px;color:var(--navy);">Value 0</strong>
-        <p style="font-size:12px;color:var(--grey-600);margin-top:4px;">Reserved for install with no additional events triggered</p>
-      </div>
-      <div style="background:var(--white);border-radius:var(--radius);padding:14px;border:1px solid var(--grey-200);">
-        <strong style="font-size:13px;color:var(--navy);">Values 1–63</strong>
-        <p style="font-size:12px;color:var(--grey-600);margin-top:4px;">Available for custom event combinations — 63 unique states</p>
-      </div>
-      <div style="background:var(--white);border-radius:var(--radius);padding:14px;border:1px solid var(--grey-200);">
-        <strong style="font-size:13px;color:var(--navy);">Monotone Rule</strong>
-        <p style="font-size:12px;color:var(--grey-600);margin-top:4px;">CV can only increase — plan schema around user journey progression</p>
-      </div>
+  <!-- Mode explanation -->
+  <div class="grid-3 reveal" style="margin-bottom:28px;">
+    <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;">
+      <strong style="font-size:13px;color:var(--navy);display:block;margin-bottom:6px;">📌 CV 0 — Install</strong>
+      <p style="font-size:12px;color:var(--grey-600);margin:0;">Reserved by Apple and AppsFlyer. Automatically set when no conversion event fires during the measurement window. Cannot be overridden.</p>
+    </div>
+    <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;">
+      <strong style="font-size:13px;color:var(--navy);display:block;margin-bottom:6px;">⚙️ CV 1–63 — Custom Encode</strong>
+      <p style="font-size:12px;color:var(--grey-600);margin:0;">All 6 bits freely assignable. In fixed/revenue mode bits 0–1 default to <code>af_purchase</code> revenue ranges. Custom encode mode replaces this with any event mapping.</p>
+    </div>
+    <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;">
+      <strong style="font-size:13px;color:var(--navy);display:block;margin-bottom:6px;">📈 Monotone Rule</strong>
+      <p style="font-size:12px;color:var(--grey-600);margin:0;">CV can only ever increase within a measurement window — never decrease. Schema should therefore order bits from lowest to highest business value.</p>
     </div>
   </div>
 
-  <h3 class="subsection-title reveal" style="margin-top:36px;">Priority Bundle Configuration (Window 1)</h3>
+  <!-- Bit assignment table — how it looks in the Conversion Studio UI -->
+  <h3 class="subsection-title reveal">Bit Assignment — As Configured in Conversion Studio</h3>
+  <p style="font-size:13px;color:var(--grey-600);margin-bottom:16px;" class="reveal">In Custom Encode mode, navigate to <strong>Settings → SKAN Conversion Studio → Custom</strong> and assign each bit to an in-app event. Below is the telco configuration for this schema.</p>
+
+  <div class="card reveal" style="padding:0;overflow:hidden;margin-bottom:28px;">
+    <table class="compare-table" style="margin:0;box-shadow:none;">
+      <thead>
+        <tr>
+          <th style="width:80px;">Bit</th>
+          <th style="width:80px;">CV +</th>
+          <th>In-App Event (Conversion Studio)</th>
+          <th>Event Type</th>
+          <th>Funnel Stage</th>
+          <th>Fires when…</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code style="font-weight:700;color:var(--gold);">Bit 0</code></td>
+          <td style="font-weight:700;color:var(--gold);">+1</td>
+          <td><code>af_add_to_cart</code></td>
+          <td><span class="pill pill-gold">Standard AF Event</span></td>
+          <td>Top of funnel</td>
+          <td>Customer adds any product to basket — earliest measurable intent signal</td>
+        </tr>
+        <tr>
+          <td><code style="font-weight:700;color:#0E6FA3;">Bit 1</code></td>
+          <td style="font-weight:700;color:#0E6FA3;">+2</td>
+          <td><code>af_initiated_checkout</code></td>
+          <td><span class="pill pill-navy">Standard AF Event</span></td>
+          <td>Mid funnel</td>
+          <td>Customer enters payment or personal details flow — high purchase intent</td>
+        </tr>
+        <tr>
+          <td><code style="font-weight:700;color:#7B2FBE;">Bit 2</code></td>
+          <td style="font-weight:700;color:#7B2FBE;">+4</td>
+          <td><code>electronics_order</code></td>
+          <td><span class="pill" style="background:rgba(91,26,158,0.1);color:#5B1A9E;">Custom Event</span></td>
+          <td>Conversion</td>
+          <td>Purchase of accessory, tablet, router, or smart home device — upsell signal</td>
+        </tr>
+        <tr>
+          <td><code style="font-weight:700;color:var(--green);">Bit 3</code></td>
+          <td style="font-weight:700;color:var(--green);">+8</td>
+          <td><code>handset_order</code></td>
+          <td><span class="pill pill-green">Custom Event</span></td>
+          <td>Conversion</td>
+          <td>Mobile device purchased on a 24-month airtime contract — strong ARPU lock-in</td>
+        </tr>
+        <tr>
+          <td><code style="font-weight:700;color:var(--red);">Bit 4</code></td>
+          <td style="font-weight:700;color:var(--red);">+16</td>
+          <td><code>simo_order</code></td>
+          <td><span class="pill pill-red">Custom Event</span></td>
+          <td>Conversion</td>
+          <td>SIM-only airtime plan taken — high-margin, recurring ARPU, low churn signal</td>
+        </tr>
+        <tr>
+          <td><code style="font-weight:700;color:var(--navy);">Bit 5</code></td>
+          <td style="font-weight:700;color:var(--navy);">+32</td>
+          <td><code>hbb_purchase</code></td>
+          <td><span class="pill pill-teal">Custom Event</span></td>
+          <td>Highest value</td>
+          <td>Home Broadband bundle completed — highest single-event CV contribution in schema</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Priority bundle view — how Conversion Studio displays this in the UI -->
+  <h3 class="subsection-title reveal">Priority Bundle View (Window 1 — Custom Encode Mode)</h3>
+  <p style="font-size:13px;color:var(--grey-600);margin-bottom:16px;" class="reveal">Conversion Studio groups bit assignments into priority bundles. In custom encode mode, each bit maps to one event — the priority order reflects ascending business value, with higher-value product events assigned to higher bits.</p>
+
   <div class="reveal">
+
     <div class="priority-bundle">
       <div class="priority-header">
         <div class="priority-num">1</div>
         <div>
-          <strong>Revenue (overall)</strong>
-          <span style="font-size:11px;opacity:0.7;margin-left:10px;">af_skad_revenue · Range: $12,202 – $15,411</span>
+          <strong>HBB Purchase — Bit 5</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">hbb_purchase · +32 CV · Highest single-event value</span>
         </div>
         <span class="pill pill-red" style="margin-left:auto;">Highest Priority</span>
       </div>
       <div class="priority-body">
-        <div class="event-row">📦 <strong>af_purchase</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
-        <div class="event-row">🛒 <strong>af_add_to_cart</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
-        <div class="event-row">👁️ <strong>eCommerce – view_detail – Item</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
+        <div class="event-row">🏠 <strong>hbb_purchase</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Custom event · 1 occurrence · Bit 5 set → CV +32</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">Home Broadband bundle completed within the measurement window. Firing Bit 5 alone produces <strong>CV = 32</strong>. Combined with SIMO or Handset (cross-sell within window) → CV reaches 48–63.</div>
       </div>
     </div>
+
     <div class="priority-bundle">
       <div class="priority-header">
         <div class="priority-num">2</div>
         <div>
-          <strong>Revenue (overall)</strong>
-          <span style="font-size:11px;opacity:0.7;margin-left:10px;">af_skad_revenue · Range: $8,236 – $12,202</span>
+          <strong>SIMO Order — Bit 4</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">simo_order · +16 CV · High-margin recurring revenue</span>
         </div>
-        <span class="pill pill-gold" style="margin-left:auto;">High Priority</span>
+        <span class="pill pill-red" style="margin-left:auto;background:rgba(200,16,46,0.12);color:var(--red);">High Priority</span>
       </div>
       <div class="priority-body">
-        <div class="event-row">📦 <strong>af_purchase</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
-        <div class="event-row">✍️ <strong>af_complete_registration</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
+        <div class="event-row">📶 <strong>simo_order</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Custom event · 1 occurrence · Bit 4 set → CV +16</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">SIM-only airtime plan taken. Firing Bit 4 alone → <strong>CV = 16</strong>. With Add to Cart + Checkout also fired (earlier in window) → CV = 19. Strong LTV indicator for ARPU modelling.</div>
       </div>
     </div>
+
     <div class="priority-bundle">
       <div class="priority-header">
         <div class="priority-num">3</div>
         <div>
-          <strong>Engagement Bundle</strong>
-          <span style="font-size:11px;opacity:0.7;margin-left:10px;">Session + Registration signals</span>
+          <strong>Handset Order — Bit 3</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">handset_order · +8 CV · Device + airtime contract</span>
         </div>
-        <span class="pill pill-navy" style="margin-left:auto;">Medium Priority</span>
+        <span class="pill pill-gold" style="margin-left:auto;">Medium-High Priority</span>
       </div>
       <div class="priority-body">
-        <div class="event-row">📱 <strong>af_complete_registration</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">0 to 1 occurrences</span></div>
-        <div class="event-row">🔄 <strong>Session threshold reached</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">&gt; 3 sessions</span></div>
+        <div class="event-row">📱 <strong>handset_order</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Custom event · 1 occurrence · Bit 3 set → CV +8</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">Mobile device on a 24-month contract. Bit 3 alone → <strong>CV = 8</strong>. With funnel entry events also set → CV = 11. High device ARPU and long contract term make this a strong LTV signal.</div>
+      </div>
+    </div>
+
+    <div class="priority-bundle">
+      <div class="priority-header">
+        <div class="priority-num">4</div>
+        <div>
+          <strong>Electronics Order — Bit 2</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">electronics_order · +4 CV · Accessories & peripherals</span>
+        </div>
+        <span class="pill pill-gold" style="margin-left:auto;background:rgba(201,168,76,0.1);color:#8B6A1E;">Medium Priority</span>
+      </div>
+      <div class="priority-body">
+        <div class="event-row">🖥️ <strong>electronics_order</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Custom event · 1 occurrence · Bit 2 set → CV +4</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">Tablet, router, smart home device, or broadband add-on purchased. Bit 2 alone → <strong>CV = 4</strong>. Lower ARPU than core products but indicates cross-sell propensity — valuable upsell signal.</div>
+      </div>
+    </div>
+
+    <div class="priority-bundle">
+      <div class="priority-header">
+        <div class="priority-num">5</div>
+        <div>
+          <strong>Initiate Checkout — Bit 1</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">af_initiated_checkout · +2 CV · Pre-purchase intent</span>
+        </div>
+        <span class="pill pill-navy" style="margin-left:auto;">Low-Medium Priority</span>
+      </div>
+      <div class="priority-body">
+        <div class="event-row">💳 <strong>af_initiated_checkout</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Standard AF event · 1 occurrence · Bit 1 set → CV +2</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">Customer entered the checkout flow. Standard AppsFlyer event name — no custom SDK mapping required. Bit 1 alone → <strong>CV = 2</strong>. Strong predictor of same-window purchase completion in telco.</div>
+      </div>
+    </div>
+
+    <div class="priority-bundle">
+      <div class="priority-header">
+        <div class="priority-num">6</div>
+        <div>
+          <strong>Add to Cart — Bit 0</strong>
+          <span style="font-size:11px;opacity:0.7;margin-left:10px;">af_add_to_cart · +1 CV · Earliest intent signal</span>
+        </div>
+        <span class="pill pill-navy" style="margin-left:auto;opacity:0.7;">Lowest Priority</span>
+      </div>
+      <div class="priority-body">
+        <div class="event-row">🛒 <strong>af_add_to_cart</strong> <span style="color:var(--grey-600);font-size:12px;margin-left:auto;">Standard AF event · 1 occurrence · Bit 0 set → CV +1</span></div>
+        <div style="font-size:12px;color:var(--grey-600);padding:6px 0;">Customer added a product to basket. Standard AppsFlyer event. Bit 0 alone → <strong>CV = 1</strong>. Ensures CV ≥ 1 for any engaged user, distinguishing real sessions from null postbacks. Lowest CV weight — top-of-funnel signal only.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CV value map for this schema -->
+  <h3 class="subsection-title reveal" style="margin-top:36px;">CV Value Map — All 63 States Decoded</h3>
+  <p style="font-size:13px;color:var(--grey-600);margin-bottom:16px;" class="reveal">Because each bit is independent and non-exclusive (except CV 0 which is reserved), all 63 combinations are valid. Key values to know for campaign optimisation:</p>
+
+  <div class="card bg-off reveal" style="padding:20px;">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--grey-400);">0</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Install only — no events fired<br><em>Reserved by Apple</em></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--gold);">1</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Add to Cart only<br><code style="font-size:10px;">000001</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--gold);">3</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Cart + Checkout<br><code style="font-size:10px;">000011</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:#7B2FBE;">4</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Electronics only<br><code style="font-size:10px;">000100</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--green);">8</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Handset only<br><code style="font-size:10px;">001000</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--green);">11</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Cart + Checkout + Handset<br><code style="font-size:10px;">001011</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--red);">16</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">SIMO only<br><code style="font-size:10px;">010000</code></div>
+      </div>
+      <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--navy);">32</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">HBB only<br><code style="font-size:10px;">100000</code></div>
+      </div>
+      <div style="background:rgba(26,122,74,0.08);border:1px solid rgba(26,122,74,0.3);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--green);">19</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Cart + Checkout + SIMO<br><code style="font-size:10px;">010011</code></div>
+      </div>
+      <div style="background:rgba(26,122,74,0.08);border:1px solid rgba(26,122,74,0.3);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--green);">35</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">Cart + Checkout + HBB<br><code style="font-size:10px;">100011</code></div>
+      </div>
+      <div style="background:rgba(200,16,46,0.08);border:1px solid rgba(200,16,46,0.2);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--red);">48</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">HBB + SIMO cross-sell<br><code style="font-size:10px;">110000</code></div>
+      </div>
+      <div style="background:rgba(15,31,61,0.08);border:2px solid var(--navy);border-radius:var(--radius);padding:12px;text-align:center;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--navy);">63</div>
+        <div style="font-size:11px;color:var(--grey-500);margin-top:4px;">All 6 events — max LTV<br><code style="font-size:10px;">111111</code></div>
       </div>
     </div>
   </div>
 
+  <!-- Coarse CV mapping -->
+  <div class="card bg-navy reveal" style="margin-top:24px;">
+    <h3 class="subsection-title" style="color:white;">Coarse CV Mapping (Windows 2 & 3)</h3>
+    <p style="font-size:13px;color:rgba(255,255,255,0.65);margin-bottom:16px;">SKAN 4.0 sends coarse values (low / medium / high) in Windows 2 and 3 after the fine CV window closes. For this telco schema, the coarse thresholds should be configured in Conversion Studio as:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <div style="background:rgba(91,203,219,0.12);border:1px solid rgba(91,203,219,0.3);border-radius:var(--radius);padding:16px;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:700;color:#5BCBDB;margin-bottom:6px;">low</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.65);">CV 1–7<br>Cart / Checkout / Electronics<br>Funnel entry — no product purchase yet</div>
+      </div>
+      <div style="background:rgba(246,194,68,0.12);border:1px solid rgba(246,194,68,0.3);border-radius:var(--radius);padding:16px;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:700;color:#F6C244;margin-bottom:6px;">medium</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.65);">CV 8–31<br>Handset or SIMO purchased<br>Core product conversion</div>
+      </div>
+      <div style="background:rgba(255,143,158,0.12);border:1px solid rgba(255,143,158,0.3);border-radius:var(--radius);padding:16px;text-align:center;">
+        <div style="font-size:1.4rem;font-weight:700;color:#FF8F9E;margin-bottom:6px;">high</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.65);">CV 32–63<br>HBB purchase (± any other product)<br>Highest-value customer segment</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard performance table — keep as is -->
   <div class="card reveal" style="margin-top:32px;">
     <h3 class="subsection-title">Sample SKAN Dashboard — Media Source Performance</h3>
     <table class="compare-table">
@@ -1550,19 +1745,6 @@ class HomeScreen extends StatelessWidget {
     </div>
   </div>
 
-  <div class="card bg-off reveal" style="margin-top:24px;">
-    <h3 class="subsection-title">Conversion Value Tier Visualisation</h3>
-    <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:16px;">
-      <div style="background:#E8EEF7;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;"><strong>0</strong><br>Install</div>
-      <div style="background:#BDD5F0;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;"><strong>1–8</strong><br>Low</div>
-      <div style="background:#97BEE8;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;"><strong>9–16</strong><br>Engaged</div>
-      <div style="background:#7099C8;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;color:white;"><strong>17–24</strong><br>Active</div>
-      <div style="background:#4C78A8;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;color:white;"><strong>25–32</strong><br>Purchaser</div>
-      <div style="background:#2E5890;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;color:white;"><strong>33–40</strong><br>Repeat</div>
-      <div style="background:#1C3260;padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;color:white;"><strong>41–48</strong><br>High Value</div>
-      <div style="background:var(--red);padding:12px 6px;text-align:center;border-radius:4px;font-size:12px;color:white;"><strong>49–63</strong><br>Premium</div>
-    </div>
-  </div>
 </div>
 
 <!-- ══════ TAB 9: REQUIREMENTS ══════ -->
@@ -1648,75 +1830,133 @@ class HomeScreen extends StatelessWidget {
   </div>
 
   <!-- EVENT CARDS -->
-  <h3 class="subsection-title reveal">Step 1 — Trigger Customer Purchase Events</h3>
-  <p style="font-size:13px;color:var(--grey-600);margin-bottom:20px;" class="reveal">Each card below shows what the event is, which bit it controls, and its decimal contribution to the CV. Click <strong>Trigger</strong> to fire it.</p>
+  <h3 class="subsection-title reveal">Step 1 — Simulate the Telco Customer Funnel</h3>
+  <p style="font-size:13px;color:var(--grey-600);margin-bottom:6px;" class="reveal">Each event below maps to a single bit in the 6-bit schema — configured in <strong>AppsFlyer Conversion Studio custom encode mode</strong>. Trigger events in any order to build up the CV.</p>
+  <div style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);border-radius:var(--radius);padding:10px 14px;margin-bottom:20px;font-size:12.5px;color:var(--grey-700);" class="reveal">
+    <strong style="color:var(--navy);">📌 Schema note:</strong> In Conversion Studio's <em>fixed revenue mode</em>, bits 0–1 are conventionally tied to <code>af_purchase</code> revenue ranges. In <strong>custom encode mode</strong> — used here — all 6 bits are freely assignable. This telco schema replaces that convention with a full purchase-funnel mapping across 6 discrete events, ordered by ascending value.
+  </div>
 
-  <!-- Product group cards: 2 bits per product, 3 products = all 6 bits used -->
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;" id="eventCards" class="reveal">
+  <!-- Row 1: SIMO products (Bits 0-1) -->
+  <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--grey-500);margin-bottom:10px;" class="reveal">— SIMO Orders (Bits 0–1) —</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;" class="reveal">
 
-    <!-- HBB: Bits 0-1 -->
-    <div class="demo-event-card" id="card-hbb">
-      <div class="dec-card-header" style="background:linear-gradient(135deg,#0F1F3D,#1C3260);">
-        <div style="font-size:28px;margin-bottom:4px;">🏠</div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:3px;">Bits 0–1 · HBB Purchase</div>
-        <div style="font-size:1rem;font-weight:700;color:white;">Home Broadband Bundle</div>
-        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">2 tiers: Standard or Full Fibre</div>
-      </div>
-      <div class="dec-card-body">
-        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer acquires a Home Broadband product. Two value tiers encoded across Bits 0 and 1 — only one tier is set per order (mutually exclusive).</p>
-        <div class="dec-event-meta">
-          <div class="meta-row"><span class="meta-label">Standard (Bit 0)</span><span><code>hbb_standard</code> → CV <strong>+1</strong></span></div>
-          <div class="meta-row"><span class="meta-label">Full Fibre (Bit 1)</span><span><code>hbb_full_fibre</code> → CV <strong>+2</strong></span></div>
-          <div class="meta-row"><span class="meta-label">Revenue range</span><span>£20–£55/mo contract value</span></div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-          <button class="dec-trigger-btn" data-event="hbb_std" id="btn-hbb_std" style="font-size:11px;padding:8px;">⚡ Standard<br><span style="opacity:0.7;font-size:10px;">Bit 0 · +1 CV</span></button>
-          <button class="dec-trigger-btn" data-event="hbb_ff" id="btn-hbb_ff" style="font-size:11px;padding:8px;background:var(--teal);">⚡ Full Fibre<br><span style="opacity:0.8;font-size:10px;">Bit 1 · +2 CV</span></button>
-        </div>
-      </div>
-    </div>
-
-    <!-- SIMO: Bits 2-3 -->
-    <div class="demo-event-card" id="card-simo">
+    <!-- Bit 0: SIMO 30-Day -->
+    <div class="demo-event-card" id="card-simo30">
       <div class="dec-card-header" style="background:linear-gradient(135deg,#8B1A2E,#C8102E);">
-        <div style="font-size:28px;margin-bottom:4px;">📶</div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FFB8C2;margin-bottom:3px;">Bits 2–3 · SIMO Order</div>
-        <div style="font-size:1rem;font-weight:700;color:white;">SIM-Only Plan</div>
-        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">2 tiers: 30-day or 24-month</div>
+        <div style="font-size:26px;margin-bottom:4px;">📶</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FFB8C2;margin-bottom:3px;">Bit 0 · +1 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">SIMO 30-Day</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">Rolling SIM-Only contract</div>
       </div>
       <div class="dec-card-body">
-        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer takes a SIM-only plan — no handset, airtime-only. Two contract tiers encoded in Bits 2–3, distinguishing short-term from committed contracts.</p>
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer takes a 30-day rolling SIM-only plan — no handset, no long-term commitment. Flexible entry-level product. Lowest CV weight but strong acquisition volume signal.</p>
         <div class="dec-event-meta">
-          <div class="meta-row"><span class="meta-label">30-day (Bit 2)</span><span><code>simo_30day</code> → CV <strong>+4</strong></span></div>
-          <div class="meta-row"><span class="meta-label">24-month (Bit 3)</span><span><code>simo_24mo</code> → CV <strong>+8</strong></span></div>
-          <div class="meta-row"><span class="meta-label">LTV signal</span><span>24-mo = higher ARPU, lower churn</span></div>
+          <div class="meta-row"><span class="meta-label">AF event</span><code>simo_30d</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 0 → binary <code>000001</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 1</strong></span></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-          <button class="dec-trigger-btn" data-event="simo_30" id="btn-simo_30" style="font-size:11px;padding:8px;background:#8B1A2E;">⚡ 30-Day<br><span style="opacity:0.8;font-size:10px;">Bit 2 · +4 CV</span></button>
-          <button class="dec-trigger-btn" data-event="simo_24" id="btn-simo_24" style="font-size:11px;padding:8px;">⚡ 24-Month<br><span style="opacity:0.7;font-size:10px;">Bit 3 · +8 CV</span></button>
-        </div>
+        <button class="dec-trigger-btn" data-event="simo30" id="btn-simo30" style="background:#C8102E;">⚡ Trigger SIMO 30-Day</button>
       </div>
     </div>
 
-    <!-- Handset: Bits 4-5 -->
-    <div class="demo-event-card" id="card-handset">
-      <div class="dec-card-header" style="background:linear-gradient(135deg,#1A7A4A,#0B5E38);">
-        <div style="font-size:28px;margin-bottom:4px;">📱</div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#90EFC0;margin-bottom:3px;">Bits 4–5 · Handset Order</div>
-        <div style="font-size:1rem;font-weight:700;color:white;">Mobile Device + Contract</div>
-        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">2 tiers: Mid-range or Flagship</div>
+    <!-- Bit 1: SIMO 2-Year -->
+    <div class="demo-event-card" id="card-simo2yr">
+      <div class="dec-card-header" style="background:linear-gradient(135deg,#6B0A1E,#9E0C22);">
+        <div style="font-size:26px;margin-bottom:4px;">📶</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FFD0D8;margin-bottom:3px;">Bit 1 · +2 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">SIMO 2-Year</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">24-month committed contract</div>
       </div>
       <div class="dec-card-body">
-        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer orders a handset on a device plan. Two tiers in Bits 4–5 distinguishing mid-range (£200–500) from flagship (£800+) devices — different ARPU and LTV profiles.</p>
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer commits to a 24-month SIM-only contract. Higher ARPU than 30-day, significantly lower churn. Strongest LTV signal in the SIMO category — preferred by UA optimisation models.</p>
         <div class="dec-event-meta">
-          <div class="meta-row"><span class="meta-label">Mid-range (Bit 4)</span><span><code>handset_mid</code> → CV <strong>+16</strong></span></div>
-          <div class="meta-row"><span class="meta-label">Flagship (Bit 5)</span><span><code>handset_flagship</code> → CV <strong>+32</strong></span></div>
-          <div class="meta-row"><span class="meta-label">Max CV (both)</span><span>Flagship + any other = highest LTV</span></div>
+          <div class="meta-row"><span class="meta-label">AF event</span><code>simo_24mo</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 1 → binary <code>000010</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 2</strong></span></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-          <button class="dec-trigger-btn" data-event="handset_mid" id="btn-handset_mid" style="font-size:11px;padding:8px;background:#1A7A4A;">⚡ Mid-Range<br><span style="opacity:0.8;font-size:10px;">Bit 4 · +16 CV</span></button>
-          <button class="dec-trigger-btn" data-event="handset_fs" id="btn-handset_fs" style="font-size:11px;padding:8px;">⚡ Flagship<br><span style="opacity:0.7;font-size:10px;">Bit 5 · +32 CV</span></button>
+        <button class="dec-trigger-btn" data-event="simo2yr" id="btn-simo2yr" style="background:#9E0C22;">⚡ Trigger SIMO 2-Year</button>
+      </div>
+    </div>
+
+    <!-- Bit 2: HBB FTTC -->
+    <div class="demo-event-card" id="card-hbbfttc">
+      <div class="dec-card-header" style="background:linear-gradient(135deg,#0F1F3D,#1C3260);">
+        <div style="font-size:26px;margin-bottom:4px;">🏠</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:3px;">Bit 2 · +4 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">HBB Purchase — FTTC</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">Fibre-to-the-Cabinet broadband</div>
+      </div>
+      <div class="dec-card-body">
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer purchases a Fibre-to-the-Cabinet (FTTC) broadband plan — copper last mile, typically 30–80 Mbps. Lower revenue tier than full fibre but high adoption volume.</p>
+        <div class="dec-event-meta">
+          <div class="meta-row"><span class="meta-label">AF event</span><code>hbb_fttc</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 2 → binary <code>000100</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 4</strong></span></div>
         </div>
+        <button class="dec-trigger-btn" data-event="hbbfttc" id="btn-hbbfttc">⚡ Trigger HBB FTTC</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Row 2: HBB FTTP + Handset (Bits 3-5) -->
+  <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--grey-500);margin-bottom:10px;" class="reveal">— HBB Full Fibre & Handset Orders (Bits 3–5) —</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;" class="reveal">
+
+    <!-- Bit 3: HBB FTTP -->
+    <div class="demo-event-card" id="card-hbbfttp">
+      <div class="dec-card-header" style="background:linear-gradient(135deg,#0B3D6B,#0E6FA3);">
+        <div style="font-size:26px;margin-bottom:4px;">🏠</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#90D4F7;margin-bottom:3px;">Bit 3 · +8 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">HBB Purchase — FTTP</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">Full Fibre to the Premises</div>
+      </div>
+      <div class="dec-card-body">
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer purchases a full-fibre FTTP plan — fibre all the way to the property, typically 150–1000 Mbps. Higher ARPU than FTTC, strong retention due to superior product quality.</p>
+        <div class="dec-event-meta">
+          <div class="meta-row"><span class="meta-label">AF event</span><code>hbb_fttp</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 3 → binary <code>001000</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 8</strong></span></div>
+        </div>
+        <button class="dec-trigger-btn" data-event="hbbfttp" id="btn-hbbfttp" style="background:#0E6FA3;">⚡ Trigger HBB FTTP</button>
+      </div>
+    </div>
+
+    <!-- Bit 4: Handset Mid Range -->
+    <div class="demo-event-card" id="card-handsetmid">
+      <div class="dec-card-header" style="background:linear-gradient(135deg,#1A7A4A,#0B5E38);">
+        <div style="font-size:26px;margin-bottom:4px;">📱</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#90EFC0;margin-bottom:3px;">Bit 4 · +16 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">Handset — Mid Range</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">£200–£500 device + contract</div>
+      </div>
+      <div class="dec-card-body">
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer orders a mid-range handset (e.g. Samsung Galaxy A-series, iPhone SE) on a 24-month device plan. Solid ARPU — contract lock-in makes this a reliable LTV predictor.</p>
+        <div class="dec-event-meta">
+          <div class="meta-row"><span class="meta-label">AF event</span><code>handset_mid</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 4 → binary <code>010000</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 16</strong></span></div>
+        </div>
+        <button class="dec-trigger-btn" data-event="handsetmid" id="btn-handsetmid" style="background:#1A7A4A;">⚡ Trigger Handset Mid Range</button>
+      </div>
+    </div>
+
+    <!-- Bit 5: Handset Premium -->
+    <div class="demo-event-card" id="card-handsetprem">
+      <div class="dec-card-header" style="background:linear-gradient(135deg,#0D4A2A,#1A7A4A);">
+        <div style="font-size:26px;margin-bottom:4px;">📱</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#C9FFE2;margin-bottom:3px;">Bit 5 · +32 CV</div>
+        <div style="font-size:1rem;font-weight:700;color:white;">Handset — Premium</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px;">£800+ flagship device + contract</div>
+      </div>
+      <div class="dec-card-body">
+        <p style="font-size:12px;color:var(--grey-600);margin-bottom:10px;">Customer orders a flagship handset (e.g. iPhone Pro, Samsung Galaxy S-series) on a premium device plan. Highest single-bit CV — strong revenue, high ARPU, and strong brand loyalty retention signal.</p>
+        <div class="dec-event-meta">
+          <div class="meta-row"><span class="meta-label">AF event</span><code>handset_premium</code></div>
+          <div class="meta-row"><span class="meta-label">Bit set</span><span>Bit 5 → binary <code>100000</code></span></div>
+          <div class="meta-row"><span class="meta-label">CV alone</span><span>Firing this bit only → <strong>CV = 32</strong></span></div>
+        </div>
+        <button class="dec-trigger-btn" data-event="handsetprem" id="btn-handsetprem">⚡ Trigger Handset Premium</button>
       </div>
     </div>
 
@@ -1754,14 +1994,14 @@ class HomeScreen extends StatelessWidget {
     <div style="background:rgba(255,255,255,0.05);border-radius:var(--radius);padding:20px;margin-bottom:20px;">
       <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;opacity:0.6;margin-bottom:14px;">6-Bit Schema — Live State (MSB → LSB)</div>
       <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;" id="bitMatrix">
-        <div class="bit-cell" id="bit5"><div class="bit-label">Bit 5 · +32</div><div class="bit-val">0</div><div class="bit-name">Handset Flagship</div></div>
+        <div class="bit-cell" id="bit5"><div class="bit-label">Bit 5 · +32</div><div class="bit-val">0</div><div class="bit-name">Handset Prem.</div></div>
         <div class="bit-cell" id="bit4"><div class="bit-label">Bit 4 · +16</div><div class="bit-val">0</div><div class="bit-name">Handset Mid</div></div>
-        <div class="bit-cell" id="bit3"><div class="bit-label">Bit 3 · +8</div><div class="bit-val">0</div><div class="bit-name">SIMO 24-Mo</div></div>
-        <div class="bit-cell" id="bit2"><div class="bit-label">Bit 2 · +4</div><div class="bit-val">0</div><div class="bit-name">SIMO 30-Day</div></div>
-        <div class="bit-cell" id="bit1"><div class="bit-label">Bit 1 · +2</div><div class="bit-val">0</div><div class="bit-name">HBB Full Fibre</div></div>
-        <div class="bit-cell" id="bit0"><div class="bit-label">Bit 0 · +1</div><div class="bit-val">0</div><div class="bit-name">HBB Standard</div></div>
+        <div class="bit-cell" id="bit3"><div class="bit-label">Bit 3 · +8</div><div class="bit-val">0</div><div class="bit-name">HBB FTTP</div></div>
+        <div class="bit-cell" id="bit2"><div class="bit-label">Bit 2 · +4</div><div class="bit-val">0</div><div class="bit-name">HBB FTTC</div></div>
+        <div class="bit-cell" id="bit1"><div class="bit-label">Bit 1 · +2</div><div class="bit-val">0</div><div class="bit-name">SIMO 2yr</div></div>
+        <div class="bit-cell" id="bit0"><div class="bit-label">Bit 0 · +1</div><div class="bit-val">0</div><div class="bit-name">SIMO 30D</div></div>
       </div>
-      <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:10px;">Each product occupies 2 bits — one per value tier. Only one tier bit per product is set per order. All 6 bits used across 3 products.</div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:10px;">Custom encode mode — all 6 bits freely assigned. Bits shown MSB→LSB (left to right). Each event sets exactly one bit independently.</div>
     </div>
 
     <!-- EVENT LOG -->
@@ -1802,41 +2042,41 @@ class HomeScreen extends StatelessWidget {
         <tr><th>Bit Position</th><th>Decimal Value</th><th>Event / Signal</th><th>Trigger Condition</th><th>Business Meaning</th></tr>
       </thead>
       <tbody>
-        <tr style="background:rgba(15,31,61,0.04);">
-          <td>Bit 0</td><td style="font-family:monospace;color:var(--navy);font-weight:700;">+1</td>
-          <td><span class="pill pill-teal">HBB Standard</span></td>
-          <td><code>hbb_standard</code></td>
-          <td>Standard broadband acquired (ADSL/FTTC, ~£20–30/mo). Firing this bit alone → <strong>CV = 1</strong>.</td>
-        </tr>
-        <tr style="background:rgba(15,31,61,0.04);">
-          <td>Bit 1</td><td style="font-family:monospace;color:var(--teal);font-weight:700;">+2</td>
-          <td><span class="pill pill-teal">HBB Full Fibre</span></td>
-          <td><code>hbb_full_fibre</code></td>
-          <td>Premium full-fibre plan acquired (~£40–55/mo). Mutually exclusive with Bit 0 — higher revenue tier. Firing alone → <strong>CV = 2</strong>.</td>
-        </tr>
         <tr style="background:rgba(200,16,46,0.04);">
-          <td>Bit 2</td><td style="font-family:monospace;color:var(--red);font-weight:700;">+4</td>
+          <td>Bit 0</td><td style="font-family:monospace;color:var(--red);font-weight:700;">+1</td>
           <td><span class="pill pill-red">SIMO 30-Day</span></td>
-          <td><code>simo_30day</code></td>
-          <td>SIM-only rolling 30-day contract. Flexible plan — lower committed revenue but strong acquisition signal. Firing alone → <strong>CV = 4</strong>.</td>
+          <td><code>simo_30d</code></td>
+          <td>30-day rolling SIM-only contract. Flexible, no lock-in. Firing alone → <strong>CV = 1</strong>. Lowest CV weight — high volume, lower ARPU than committed plan.</td>
         </tr>
         <tr style="background:rgba(200,16,46,0.04);">
-          <td>Bit 3</td><td style="font-family:monospace;color:var(--red);font-weight:700;">+8</td>
-          <td><span class="pill pill-red">SIMO 24-Month</span></td>
+          <td>Bit 1</td><td style="font-family:monospace;color:var(--red);font-weight:700;">+2</td>
+          <td><span class="pill pill-red">SIMO 2-Year</span></td>
           <td><code>simo_24mo</code></td>
-          <td>SIM-only 24-month committed contract. High ARPU, low churn — strongest LTV signal in the SIMO category. Firing alone → <strong>CV = 8</strong>.</td>
+          <td>24-month committed SIM-only contract. Higher ARPU, lower churn. Firing alone → <strong>CV = 2</strong>. With 30-day also set (rare) → CV = 3.</td>
+        </tr>
+        <tr style="background:rgba(15,31,61,0.04);">
+          <td>Bit 2</td><td style="font-family:monospace;color:var(--navy);font-weight:700;">+4</td>
+          <td><span class="pill pill-navy">HBB FTTC</span></td>
+          <td><code>hbb_fttc</code></td>
+          <td>Fibre-to-the-Cabinet broadband (30–80 Mbps, copper last mile). Firing alone → <strong>CV = 4</strong>. Lower revenue tier than FTTP but strong volume. With SIMO 2yr → CV = 6.</td>
+        </tr>
+        <tr style="background:rgba(14,111,163,0.04);">
+          <td>Bit 3</td><td style="font-family:monospace;color:#0E6FA3;font-weight:700;">+8</td>
+          <td><span class="pill pill-teal">HBB FTTP</span></td>
+          <td><code>hbb_fttp</code></td>
+          <td>Full Fibre to the Premises (150–1000 Mbps). Higher ARPU and retention vs FTTC. Firing alone → <strong>CV = 8</strong>. Premium broadband — strongest HBB LTV signal.</td>
         </tr>
         <tr style="background:rgba(26,122,74,0.04);">
           <td>Bit 4</td><td style="font-family:monospace;color:var(--green);font-weight:700;">+16</td>
-          <td><span class="pill pill-green">Handset Mid-Range</span></td>
+          <td><span class="pill pill-green">Handset Mid Range</span></td>
           <td><code>handset_mid</code></td>
-          <td>Mid-range device order (£200–500 device, e.g. Samsung A-series). Includes airtime contract. Firing alone → <strong>CV = 16</strong>.</td>
+          <td>Mid-range device (£200–£500, e.g. Samsung A-series, iPhone SE) on 24-month plan. Firing alone → <strong>CV = 16</strong>. Reliable ARPU, contract lock-in = strong LTV predictor.</td>
         </tr>
         <tr style="background:rgba(26,122,74,0.04);">
           <td>Bit 5</td><td style="font-family:monospace;color:var(--green);font-weight:700;">+32</td>
-          <td><span class="pill pill-green">Handset Flagship</span></td>
-          <td><code>handset_flagship</code></td>
-          <td>Flagship device order (£800+ device, e.g. iPhone Pro, Galaxy S-series). Highest single-bit CV contribution. Firing alone → <strong>CV = 32</strong>. Combined max: <strong>CV = 63</strong>.</td>
+          <td><span class="pill pill-green">Handset Premium</span></td>
+          <td><code>handset_premium</code></td>
+          <td>Flagship device (£800+, e.g. iPhone Pro, Galaxy S-series) on premium plan. Firing alone → <strong>CV = 32</strong>. Highest single-bit contribution. Full bundle (all 6 bits) → <strong>CV = 63</strong>.</td>
         </tr>
       </tbody>
     </table>
@@ -1912,32 +2152,33 @@ if (grid) {
 }
 
 // ── INTERACTIVE DEMO ───────────────────────────────────────────────
-// SCHEMA: 2 bits per product, 3 products = all 6 bits utilised.
-// AppsFlyer "split" bit strategy — each product gets its own bit pair for value tiers.
+// TELCO SKAN SCHEMA — AppsFlyer Conversion Studio, Custom Encode Mode
+// 6 discrete events, one per bit, ordered by ascending funnel value.
 //
-// Bit 0 (+1)  : HBB Standard    → hbb_standard  (ADSL/FTTC ~£25/mo)
-// Bit 1 (+2)  : HBB Full Fibre  → hbb_full_fibre (~£45/mo)
-// Bit 2 (+4)  : SIMO 30-day     → simo_30day     (rolling SIM)
-// Bit 3 (+8)  : SIMO 24-month   → simo_24mo      (committed contract)
-// Bit 4 (+16) : Handset Mid     → handset_mid    (£200–500 device)
-// Bit 5 (+32) : Handset Flagship → handset_flagship (£800+ device)
+// In Conversion Studio fixed/revenue mode, bits 0–1 are conventionally
+// reserved for af_purchase revenue ranges. In custom encode mode (used here),
+// all 6 bits are freely assignable — hence this funnel-first schema.
 //
-// Rules: within each product pair, only ONE tier bit should be set (mutually exclusive tiers).
-// Multiple products CAN be set simultaneously (cross-sell scenarios).
-// CV 0 = no measurable activity (Apple/AppsFlyer reserved as install postback).
-// Max CV = 63 (all 6 bits set = all three products at both tiers — practically a bundle scenario).
+// Bit 0 (+1)  → af_add_to_cart         (Add to Cart)
+// Bit 1 (+2)  → af_initiated_checkout  (Initiate Checkout)
+// Bit 2 (+4)  → electronics_order      (Electronics Order)
+// Bit 3 (+8)  → handset_order          (Handset Order)
+// Bit 4 (+16) → simo_order             (SIMO Order)
+// Bit 5 (+32) → hbb_purchase           (HBB Purchase — highest value)
+//
+// CV 0 = install (Apple/AppsFlyer reserved — cannot be set)
+// CV 63 = all 6 bits set = full funnel + all product types = max LTV
 
 const SCHEMA = {
-  hbb_std:     { bit: 0, cvBit: 0x01, product: 'hbb',     label: 'HBB Standard',     tier: 'Standard',    icon: '🏠', pairBit: 0x02 },
-  hbb_ff:      { bit: 1, cvBit: 0x02, product: 'hbb',     label: 'HBB Full Fibre',    tier: 'Full Fibre',  icon: '🏠', pairBit: 0x01 },
-  simo_30:     { bit: 2, cvBit: 0x04, product: 'simo',    label: 'SIMO 30-Day',       tier: '30-Day',      icon: '📶', pairBit: 0x08 },
-  simo_24:     { bit: 3, cvBit: 0x08, product: 'simo',    label: 'SIMO 24-Month',     tier: '24-Month',    icon: '📶', pairBit: 0x04 },
-  handset_mid: { bit: 4, cvBit: 0x10, product: 'handset', label: 'Handset Mid-Range', tier: 'Mid-Range',   icon: '📱', pairBit: 0x20 },
-  handset_fs:  { bit: 5, cvBit: 0x20, product: 'handset', label: 'Handset Flagship',  tier: 'Flagship',    icon: '📱', pairBit: 0x10 }
+  simo30:      { bit: 0, cvBit: 0x01, label: 'SIMO 30-Day',        afEvent: 'simo_30d',         icon: '📶', funnel: 'SIMO' },
+  simo2yr:     { bit: 1, cvBit: 0x02, label: 'SIMO 2-Year',         afEvent: 'simo_24mo',        icon: '📶', funnel: 'SIMO' },
+  hbbfttc:     { bit: 2, cvBit: 0x04, label: 'HBB FTTC',            afEvent: 'hbb_fttc',         icon: '🏠', funnel: 'HBB' },
+  hbbfttp:     { bit: 3, cvBit: 0x08, label: 'HBB FTTP',            afEvent: 'hbb_fttp',         icon: '🏠', funnel: 'HBB' },
+  handsetmid:  { bit: 4, cvBit: 0x10, label: 'Handset Mid Range',   afEvent: 'handset_mid',      icon: '📱', funnel: 'Handset' },
+  handsetprem: { bit: 5, cvBit: 0x20, label: 'Handset Premium',     afEvent: 'handset_premium',  icon: '📱', funnel: 'Handset' }
 };
 
-// Track which events have fired
-let firedEvents = {};  // eventKey → true
+let firedEvents = {};
 let eventLog = [];
 
 function calcCV() {
@@ -1965,58 +2206,50 @@ function updateBitMatrix(cv) {
   }
 }
 
-function getActiveProducts(cv) {
-  const products = { hbb: null, simo: null, handset: null };
-  if (cv & 0x01) products.hbb     = { tier: 'Standard',  bit: 0, cv: 1 };
-  if (cv & 0x02) products.hbb     = { tier: 'Full Fibre', bit: 1, cv: 2 };
-  if (cv & 0x04) products.simo    = { tier: '30-Day',     bit: 2, cv: 4 };
-  if (cv & 0x08) products.simo    = { tier: '24-Month',   bit: 3, cv: 8 };
-  if (cv & 0x10) products.handset = { tier: 'Mid-Range',  bit: 4, cv: 16 };
-  if (cv & 0x20) products.handset = { tier: 'Flagship',   bit: 5, cv: 32 };
-  return products;
-}
-
 function buildMathString(cv) {
   const parts = [];
   for (let i = 0; i < 6; i++) {
-    if ((cv >> i) & 1) parts.push(`Bit ${i} (+${1 << i})`);
+    if ((cv >> i) & 1) {
+      const ev = Object.values(SCHEMA).find(s => s.bit === i);
+      parts.push(`${ev ? ev.icon : ''} Bit ${i} (+${1 << i})`);
+    }
   }
-  return parts.length ? parts.join(' + ') + ` = ${cv}` : 'No bits set';
+  return parts.length ? parts.join(' + ') + ` = <strong>${cv}</strong>` : 'No bits set';
 }
 
 function buildInterpretation(cv) {
-  if (cv === 0) return `<div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:20px;text-align:center;color:var(--grey-400);font-size:13px;">Trigger purchase events above — decoded interpretation appears here in real time.</div>`;
+  if (cv === 0) return `<div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:20px;text-align:center;color:var(--grey-400);font-size:13px;">Trigger events above — the decoded postback interpretation will appear here in real time.</div>`;
 
-  const products = getActiveProducts(cv);
-  const activeProducts = Object.entries(products).filter(([,v]) => v !== null);
+  const active = Object.entries(firedEvents)
+    .filter(([,v]) => v)
+    .map(([k]) => SCHEMA[k])
+    .filter(Boolean)
+    .sort((a,b) => a.bit - b.bit);
+
+  const hasProduct = active.some(e => ['handset','simo','hbb','electronics'].includes(
+    Object.keys(SCHEMA).find(k => SCHEMA[k] === e)
+  ));
   const coarseWord = cv <= 20 ? 'low' : cv <= 42 ? 'medium' : 'high';
   const coarseColour = cv <= 20 ? '#5BCBDB' : cv <= 42 ? '#C9A84C' : '#C8102E';
-  const productMeta = {
-    hbb:     { icon: '🏠', name: 'HBB',     pill: 'pill-teal' },
-    simo:    { icon: '📶', name: 'SIMO',     pill: 'pill-red' },
-    handset: { icon: '📱', name: 'Handset',  pill: 'pill-green' }
-  };
 
   return `
-  <div style="background:var(--white);border:1px solid var(--grey-100);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+  <div style="background:var(--white);border:1px solid var(--grey-100);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13px;">
     <strong style="color:var(--navy);">🧮 CV Calculation:</strong>
-    <code style="background:var(--grey-100);padding:3px 10px;border-radius:4px;">${buildMathString(cv)}</code>
-    <span style="color:var(--grey-500);font-size:12px;">Binary:
-      <code style="background:var(--grey-100);padding:2px 6px;border-radius:3px;font-family:monospace;letter-spacing:0.2em;">${cv.toString(2).padStart(6,'0')}</code>
-    </span>
+    <span style="margin-left:8px;">${buildMathString(cv)}</span>
+    <span style="color:var(--grey-400);font-size:12px;margin-left:12px;">Binary: <code style="background:var(--grey-100);padding:2px 7px;border-radius:3px;font-family:monospace;letter-spacing:0.18em;">${cv.toString(2).padStart(6,'0')}</code></span>
   </div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
     <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--grey-500);margin-bottom:10px;">Products Decoded from CV</div>
-      ${activeProducts.map(([pKey, p]) => {
-        const m = productMeta[pKey];
-        return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--grey-100);font-size:13px;">
-          <span style="font-size:18px;">${m.icon}</span>
-          <div style="flex:1;"><strong>${m.name} — ${p.tier}</strong><div style="font-size:11px;color:var(--grey-500);">Bit ${p.bit} set → +${p.cv} to CV</div></div>
-          <span class="pill ${m.pill}">✓</span>
-        </div>`;
-      }).join('')}
-      ${activeProducts.length >= 2 ? `<div style="margin-top:10px;padding:8px 10px;background:rgba(201,168,76,0.1);border-radius:4px;font-size:12px;color:#7A5A10;border-left:3px solid var(--gold);">⭐ <strong>Multi-product bundle</strong> — ${activeProducts.length} products in the measurement window</div>` : ''}
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--grey-500);margin-bottom:10px;">Events Decoded from CV = ${cv}</div>
+      ${active.map(e => `
+        <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--grey-100);font-size:13px;">
+          <span style="font-size:16px;">${e.icon}</span>
+          <div style="flex:1;">
+            <strong>${e.label}</strong>
+            <div style="font-size:11px;color:var(--grey-500);font-family:monospace;">${e.afEvent}</div>
+          </div>
+          <span style="font-size:11px;color:var(--grey-500);">Bit ${e.bit} · +${e.cvBit}</span>
+        </div>`).join('')}
     </div>
     <div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;">
       <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--grey-500);margin-bottom:10px;">SKAN Postback Signals</div>
@@ -2029,8 +2262,12 @@ function buildInterpretation(cv) {
           <span style="color:var(--grey-600);">🎛️ Coarse bucket (Win 2–3)</span>
           <strong style="color:${coarseColour};font-size:14px;">${coarseWord}</strong>
         </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--grey-100);">
+          <span style="color:var(--grey-600);">📊 Events fired</span>
+          <strong>${active.length} of 6 bits set</strong>
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;">
-          <span style="color:var(--grey-600);">🔢 6-bit binary</span>
+          <span style="color:var(--grey-600);">🔢 Binary</span>
           <code style="background:var(--grey-100);padding:3px 8px;border-radius:4px;font-family:monospace;letter-spacing:0.15em;">${cv.toString(2).padStart(6,'0')}</code>
         </div>
       </div>
@@ -2041,15 +2278,15 @@ function buildInterpretation(cv) {
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:12px;">
       <div style="background:var(--off-white);padding:12px;border-radius:var(--radius);border-top:3px solid var(--navy);">
         <strong style="display:block;margin-bottom:6px;color:var(--navy);">🎯 Bid Optimisation</strong>
-        CV ${cv} is fed to Google UAC / Meta Advantage+ to train toward users likely to purchase ${activeProducts.map(([k,p])=>productMeta[k].name+' '+p.tier).join(' + ')}.
+        CV ${cv} is passed to Google UAC and Meta Advantage+ to train their models toward users who ${active.length > 1 ? 'progress through the funnel to ' + active[active.length-1].label : 'show intent via ' + (active[0]?.label || 'early events')}. Higher CV = more valuable user signal.
       </div>
       <div style="background:var(--off-white);padding:12px;border-radius:var(--radius);border-top:3px solid var(--green);">
-        <strong style="display:block;margin-bottom:6px;color:var(--green);">📈 LTV Modelling</strong>
-        ${activeProducts.length >= 2 ? 'Multi-product bundle detected — AppsFlyer flags this as the highest-LTV cohort. Retargeting suppression and cross-sell exclusion can be applied.' : 'Single product — AppsFlyer models upsell probability and churn risk for this tier cohort.'}
+        <strong style="display:block;margin-bottom:6px;color:var(--green);">📈 Funnel Analysis</strong>
+        ${cv === 63 ? 'CV 63 — full funnel completed across all 6 events. Highest possible LTV signal.' : active.length >= 3 ? 'Multi-event funnel progress detected. AppsFlyer cohort analysis can segment users by CV range to identify drop-off points.' : 'Early funnel signal. Use alongside Window 2–3 coarse values to measure downstream product purchase.'}
       </div>
       <div style="background:var(--off-white);padding:12px;border-radius:var(--radius);border-top:3px solid var(--teal);">
         <strong style="display:block;margin-bottom:6px;color:var(--teal);">🔒 Privacy Preserved</strong>
-        Apple sends only the integer <strong>${cv}</strong>. No device ID, no customer name, no contract value. AppsFlyer decodes which product+tier bits are set using the Conversion Studio schema.
+        Apple sends only the integer <strong>${cv}</strong>. No device ID, no customer name, no contract value. AppsFlyer decodes which events fired using the custom encode schema defined in Conversion Studio.
       </div>
     </div>
   </div>`;
@@ -2057,113 +2294,87 @@ function buildInterpretation(cv) {
 
 function updateDemo() {
   const cv = calcCV();
-  const binary = cv.toString(2).padStart(6, '0');
-  const products = getActiveProducts(cv);
-  const activeNames = Object.entries(products).filter(([,v])=>v).map(([k,p])=>{
-    const icons = {hbb:'🏠',simo:'📶',handset:'📱'};
-    return icons[k]+' '+p.tier;
-  });
+  const active = Object.entries(firedEvents).filter(([,v])=>v).map(([k])=>SCHEMA[k]).filter(Boolean);
 
   document.getElementById('demoCVVal').textContent = cv;
-  document.getElementById('demoBinary').textContent = binary;
+  document.getElementById('demoBinary').textContent = cv.toString(2).padStart(6,'0');
   document.getElementById('demoCoarse').innerHTML = getCoarseHTML(cv);
 
   const activeEl = document.getElementById('demoProductsActive');
   if (activeEl) {
-    activeEl.textContent = activeNames.length ? activeNames.join(', ') : 'None';
-    activeEl.style.color = activeNames.length ? 'var(--gold)' : 'rgba(255,255,255,0.35)';
-    activeEl.style.fontSize = activeNames.length > 1 ? '0.8rem' : '1rem';
+    activeEl.textContent = active.length ? `${active.length} event${active.length>1?'s':''} fired` : 'None';
+    activeEl.style.color = active.length ? 'var(--gold)' : 'rgba(255,255,255,0.35)';
+    activeEl.style.fontSize = '1rem';
   }
 
   updateBitMatrix(cv);
 
-  // Event log
   const logEl = document.getElementById('demoEvents');
   if (eventLog.length === 0) {
-    logEl.innerHTML = 'No events fired yet — trigger a purchase tier above to begin.';
+    logEl.innerHTML = 'No events fired yet — trigger a funnel event or purchase above to begin.';
   } else {
     logEl.innerHTML = eventLog.map((e, i) => `
       <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.07);font-size:12.5px;">
         <span style="background:var(--red);color:white;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;">${i+1}</span>
         <span style="color:var(--gold);font-weight:600;">${e.icon} ${e.label}</span>
-        <span style="opacity:0.5;font-size:11px;">Bit ${e.bit} set (+${e.cvBit})</span>
+        <code style="background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:3px;font-size:10px;color:rgba(255,255,255,0.6);">${e.afEvent}</code>
+        <span style="opacity:0.45;font-size:11px;">Bit ${e.bit} → +${e.cvBit}</span>
         <code style="background:rgba(255,255,255,0.1);padding:1px 8px;border-radius:3px;color:white;font-size:11px;margin-left:auto;">CV = ${e.cvAfter}</code>
-        <span style="opacity:0.35;font-size:10px;">${e.time}</span>
+        <span style="opacity:0.3;font-size:10px;">${e.time}</span>
       </div>`).join('');
   }
 
-  // Interpretation panel
   const ipBody = document.getElementById('interpretBody');
   const ipSub  = document.querySelector('.interp-sub');
   if (ipBody) ipBody.innerHTML = buildInterpretation(cv);
   if (ipSub)  ipSub.textContent = cv > 0 ? `CV = ${cv} decoded — ${eventLog.length} event(s) fired` : 'Waiting for your first event trigger…';
 
-  // Animate CV
   const el = document.getElementById('demoCVVal');
   el.style.animation = 'none';
   requestAnimationFrame(() => { el.style.animation = 'counterUp 0.35s ease'; });
 }
 
-// Wire trigger buttons
 document.querySelectorAll('.dec-trigger-btn').forEach(btn => {
   btn.addEventListener('click', function() {
     const evKey = this.dataset.event;
     const schema = SCHEMA[evKey];
     if (!schema || firedEvents[evKey]) return;
 
-    const cvBefore = calcCV();
-
-    // Enforce mutual exclusion within a product pair:
-    // if the other tier for this product was already fired, block it
-    const pairFired = Object.keys(firedEvents).find(k =>
-      firedEvents[k] && SCHEMA[k] && SCHEMA[k].product === schema.product && k !== evKey
-    );
-    if (pairFired) {
-      // Show warning inline briefly
-      const orig = this.innerHTML;
-      this.innerHTML = '⚠️ One tier per product only';
-      this.style.background = '#8B6A1E';
-      setTimeout(() => { this.innerHTML = orig; this.style.background = ''; }, 1800);
-      return;
-    }
-
     firedEvents[evKey] = true;
     const cvAfter = calcCV();
-    eventLog.push({ label: schema.label, bit: schema.bit, cvBit: schema.cvBit, icon: schema.icon, cvAfter, time: new Date().toLocaleTimeString() });
+    eventLog.push({ ...schema, cvAfter, time: new Date().toLocaleTimeString() });
 
     this.innerHTML = `✅ ${schema.label}`;
     this.classList.add('fired');
     this.disabled = true;
-
     updateDemo();
     this.style.transform = 'scale(0.96)';
     setTimeout(() => this.style.transform = '', 150);
   });
 });
 
-// Reset
 const resetBtn = document.getElementById('resetBtn');
 if (resetBtn) {
   resetBtn.addEventListener('click', function() {
     firedEvents = {};
     eventLog.length = 0;
 
-    const btnLabels = {
-      hbb_std:     '⚡ Standard<br><span style="opacity:0.7;font-size:10px;">Bit 0 · +1 CV</span>',
-      hbb_ff:      '⚡ Full Fibre<br><span style="opacity:0.8;font-size:10px;">Bit 1 · +2 CV</span>',
-      simo_30:     '⚡ 30-Day<br><span style="opacity:0.8;font-size:10px;">Bit 2 · +4 CV</span>',
-      simo_24:     '⚡ 24-Month<br><span style="opacity:0.7;font-size:10px;">Bit 3 · +8 CV</span>',
-      handset_mid: '⚡ Mid-Range<br><span style="opacity:0.8;font-size:10px;">Bit 4 · +16 CV</span>',
-      handset_fs:  '⚡ Flagship<br><span style="opacity:0.7;font-size:10px;">Bit 5 · +32 CV</span>'
+    const labels = {
+      simo30:      '⚡ Trigger SIMO 30-Day',
+      simo2yr:     '⚡ Trigger SIMO 2-Year',
+      hbbfttc:     '⚡ Trigger HBB FTTC',
+      hbbfttp:     '⚡ Trigger HBB FTTP',
+      handsetmid:  '⚡ Trigger Handset Mid Range',
+      handsetprem: '⚡ Trigger Handset Premium'
     };
-    Object.keys(btnLabels).forEach(key => {
+    Object.keys(labels).forEach(key => {
       const btn = document.getElementById('btn-' + key);
-      if (btn) { btn.classList.remove('fired'); btn.disabled = false; btn.innerHTML = btnLabels[key]; btn.style.background = ''; }
+      if (btn) { btn.classList.remove('fired'); btn.disabled = false; btn.innerHTML = labels[key]; }
     });
 
     const ipBody = document.getElementById('interpretBody');
     const ipSub  = document.querySelector('.interp-sub');
-    if (ipBody) ipBody.innerHTML = `<div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;text-align:center;color:var(--grey-400);font-size:13px;">Trigger one or more purchase events above and the interpretation will update here in real time.</div>`;
+    if (ipBody) ipBody.innerHTML = `<div style="background:var(--white);border:1px solid var(--grey-200);border-radius:var(--radius);padding:16px;text-align:center;color:var(--grey-400);font-size:13px;">Trigger one or more events above and the interpretation will update here in real time.</div>`;
     if (ipSub)  ipSub.textContent = 'Waiting for your first event trigger…';
 
     updateDemo();
@@ -2172,6 +2383,7 @@ if (resetBtn) {
   });
 }
 
+// Track which events have fired
 // ── ACCORDION ─────────────────────────────────────────────────────
 document.querySelectorAll('.accordion-header').forEach(header => {
   header.addEventListener('click', () => header.parentElement.classList.toggle('open'));
